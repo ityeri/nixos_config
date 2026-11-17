@@ -74,9 +74,6 @@
     containers.registries.settings.unqualified-search-registries = [ "docker.io" ];
   };
 
-  networking.hostName = "it"; # Define your hostname.
-  # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
-
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
@@ -124,6 +121,9 @@
     };
   };
 
+  networking.hostName = "it"; # Define your hostname.
+  # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
+
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
@@ -135,6 +135,10 @@
     "8.8.8.8"
   ];
   networking.networkmanager.dns = "none";
+  networking.interfaces.enp3s0.wakeOnLan = {
+    enable = true;
+    policy = [ "magic" ];
+  };
 
   # Set your time zone.
   time.timeZone = "Asia/Seoul";

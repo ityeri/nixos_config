@@ -1,4 +1,4 @@
-# various linux cli util
+# Theas packages are managed by home-manager and installed in userspace
 
 { pkgs, ... }:
 

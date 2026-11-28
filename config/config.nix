@@ -5,17 +5,19 @@
 {
   pkgs,
   config,
-  inputs,
   ...
 }:
 {
   imports = [
     # Include the results of the hardware scan.
-    ./hardware-configuration.nix
-    ./modules/kime.nix
+    ./hardware-config.nix
+    ./kime-ld-patch.nix
   ];
 
-  # udisks2 / polkit service
+  programs.droidcam.enable = true;
+
+  # Both of udisks2 and polkit is a service for allow general users to addressing actual disks
+  # e.g. usage: rpi imager
   services.udisks2.enable = true;
   security.polkit.enable = true;
 
@@ -26,13 +28,27 @@
     device = "nodev";
   };
 
+  # You can run ARM64 linux programs directly with this option
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+  # Using QEMU with static link ver.
+  # This option makes qemu itself includes all dynamic libraries
   boot.binfmt.preferStaticEmulators = true;
 
+  # With this option, grub can automatically adds detected booting elements like "Linux Boot Manager"
   boot.loader.efi.canTouchEfiVariables = true;
+  # dvb_usb_rtl28xxu module binds SDR devices as a TV driver by default
+  # To using SDR in softwares like sdrpp, we need to disable it
   boot.blacklistedKernelModules = [ "dvb_usb_rtl28xxu" ];
 
-  boot.tmp.useTmpfs = true;
+  boot.tmp.useTmpfs = true; # For /tmp/
+
+  # Avahi is a automatic local device or service DSN finder
+  # Im using it for my printer
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+  };
 
   # Home epson printer setting
   services.printing = {
@@ -40,20 +56,15 @@
     drivers = [ pkgs.epson-escpr ];
   };
 
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-    openFirewall = true;
-  };
-
   virtualisation = {
     libvirtd = {
       enable = true;
       qemu = {
         package = pkgs.qemu_kvm;
-        runAsRoot = true; # Run QEMU as root, often necessary for bridged networking/GPU passthrough
-        swtpm.enable = true; # Enables TPM for Windows 11 compatibility
-        # ovmf.enable = true;  # Enables UEFI booting
+        # Run QEMU as root, often necessary for bridged networking/GPU passthrough
+        runAsRoot = true;
+        # Enables TPM for Windows 11 compatibility
+        swtpm.enable = true;
       };
     };
 
@@ -68,9 +79,9 @@
       "${config.virtualisation.podman.package}/libexec/podman"
     ];
 
-    # NixOS's default registries.conf only sets [[registry]] entries without
-    # unqualified-search-registries, so short-name pulls (e.g. `redis:latest`)
-    # can't resolve. Point them at docker.io.
+    # Required for short name image pulling (e.g. `redis:latest`)
+    # In default, nixos blocks all short name pulling fron unqualified oci provider
+    # (probably)
     containers.registries.settings.unqualified-search-registries = [ "docker.io" ];
   };
 
@@ -121,19 +132,13 @@
     };
   };
 
-  networking.hostName = "it"; # Define your hostname.
-  # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
-
-  # Configure network proxy if necessary
-  # networking.proxy.default = "http://user:password@proxy:port/";
-  # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
-
-  # Enable networking
+  # Network settings
   networking.networkmanager.enable = true;
   networking.nameservers = [
     "1.1.1.1"
     "8.8.8.8"
   ];
+  networking.hostName = "it";
   networking.networkmanager.dns = "none";
   networking.interfaces.enp3s0.wakeOnLan = {
     enable = true;
@@ -145,11 +150,6 @@
 
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
-
-  programs.hyprland = {
-    enable = true;
-    withUWSM = true;
-  };
 
   i18n.extraLocaleSettings = {
     LC_ADDRESS = "ko_KR.UTF-8";
@@ -166,6 +166,12 @@
   i18n.inputMethod = {
     type = "kime";
     enable = true;
+  };
+
+  # Desktop environment
+  programs.hyprland = {
+    enable = true;
+    withUWSM = true;
   };
 
   # Configure keymap in X11
@@ -201,37 +207,15 @@
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
-  # Overlays
-  # nixpkgs.overlays = [
-  #   (final: prev: {
-  #     xdg-desktop-portal-hyprland = inputs.xdgh.packages.${final.stdenv.hostPlatform.system}.default;
-  #     xdg-desktop-portal = prev.xdg-desktop-portal.overrideAttrs (old: {
-  #       postPatch = (old.postPatch or "") + ''
-  #         substituteInPlace src/xdg-desktop-portal.service.in \
-  #           --replace-fail "Requisite=graphical-session.target" "Requires=dbus.service"
-  #       '';
-  #     });
-  #   })
-  # ];
-
-  # List packages installed in system profile. To search, run:
-  # $ nix search wget
-  # rust-analyzer (mason) needs std sources; nixpkgs rustc ships no rust-src.
+  # rust-analyzer (mason) needs rust std sources and rustc in nixpkgs ships no rust-src
   environment.sessionVariables = {
     RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
   };
 
+  # List packages installed in system profile. To search, run:
+  # $ nix search wget
   environment.systemPackages = with pkgs; [
-    # (symlinkJoin {
-    #   nmeame = "discord";
-    #   paths = [ discord ];
-    #   buildInputs = [ makeWrapper ];
-    #   postBuild = ''
-    #     wrapProgram $out/bin/discord \
-    #       --add-flags "--ozone-platform=x11"
-    #   '';
-    # })
-    vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+    vim
     wget
     neovim
     git
@@ -244,10 +228,6 @@
     "/share/xdg-desktop-portal"
   ];
 
-  # Open ports in the firewall.
-  # networking.firewall.allowedTCPPorts = [ ... ];
-  # networking.firewall.allowedUDPPorts = [ ... ];
-  # Or disable the firewall altogether.
   networking.firewall.enable = false;
 
   # This value determines the NixOS release from which the default
@@ -256,6 +236,5 @@
   # this value at the release version of the first install of this system.
   # Before changing this value read the documentation for this option
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
-  # 요약: Nix OS 전체 버전 같은 느낌. 가능한 처음 설치했을때 값 그대로 죽을때까지 바꾸지 말라고함
   system.stateVersion = "25.11"; # Did you read the comment?
 }

@@ -33,13 +33,13 @@
         inherit system;
         specialArgs = { inherit inputs; };
         modules = [
-          ./configuration.nix
+          ./config/config.nix
           home-manager.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
 
-            home-manager.users.${username} = import ./home.nix {
+            home-manager.users.${username} = import ./home-config/home.nix {
               inherit pkgs;
               inherit inputs;
               inherit username;

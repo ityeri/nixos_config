@@ -1,5 +1,4 @@
 {
-  inputs,
   username,
   pkgs,
   ...
@@ -7,7 +6,7 @@
 
 {
   imports = [
-    ./modules/alacritty.nix
+    ./alacritty.nix
   ];
 
   xdg.configFile."hypr/.luarc.json".text = builtins.toJSON {

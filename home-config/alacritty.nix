@@ -24,8 +24,10 @@
       };
       window = {
         opacity = 1.0;
-        padding.x = 10;
-        padding.y = 10;
+        padding = {
+          x = 10;
+          y = 10;
+        };
       };
       scrolling.multiplier = 5;
       selection.save_to_clipboard = true;

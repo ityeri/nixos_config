@@ -169,17 +169,10 @@
         xdg-desktop-portal-gtk
         xdg-desktop-portal-hyprland
       ];
+      # NOTE xdg-desktop-portal-gnome only provides FileChooser under GNOME Shell,
+      # so it can't be used on Hyprland. FileChooser falls back to gtk (GTK3 dialog).
       config.common.default = "gtk";
     };
-    mime = {
-      # TODO I want to change a default image viewer...
-      enable = true;
-      defaultApplications = {
-        "inode/directory" = [ "asdf" ];
-        "x-scheme-handler/file" = [ "asdf" ];
-      };
-    };
-
   };
 
   # Network settings

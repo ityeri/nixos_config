@@ -25,6 +25,7 @@ with pkgs;
   net-tools
   podman-compose
   ripgrep # Dependency of telescope nvim plugin
+  btop
 
   # language support
   nodejs

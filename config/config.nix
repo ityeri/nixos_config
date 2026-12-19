@@ -34,6 +34,12 @@
       ];
     };
 
+    # Some very convenient program
+    direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+    };
+
     # Desktop environment
     hyprland = {
       enable = true;

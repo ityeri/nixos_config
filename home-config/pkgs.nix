@@ -46,7 +46,6 @@ with pkgs;
   freecad
   appimage-run
   lens
-  discord
   libreoffice
   qpwgraph
   tetrio-desktop
